@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Claude Usage</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <h1>Claude Usage</h1>
+      <p id="status"></p>
+    </header>
+    <div class="bar">
+      <div class="chips" id="range" role="group" aria-label="Range"></div>
+      <label class="toggle" id="compare" hidden><input type="checkbox" role="switch"><span></span><i class="friend"></i></label>
+      <div class="switch" id="view" role="group" aria-label="View"></div>
+    </div>
+    <div id="chart"></div>
+    <footer>
+      <div class="legend" id="legend"></div>
+      <div class="chips" id="actions"></div>
+    </footer>
+  </main>
+  <div id="tip" role="tooltip" hidden></div>
+</body>
+</html>
