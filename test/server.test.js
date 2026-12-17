@@ -272,3 +272,32 @@ test('a reading that cannot be saved turns the status red', async () => {
   assert.deepEqual(status, { state: 'failing', lastOkAt: '2026-12-17T06:00:00.000Z', message: "Can't save readings. Check disk space" });
   assert.equal(JSON.parse((await ask(port, { path: '/api/data' })).text).status.state, 'failing');
 });
+
+const usage = (root, port, ...args) => new Promise(resolve => {
+  const child = spawn(process.execPath, [bin, ...args], { env: { PATH: process.env.PATH, HOME: root, USAGE_PORT: String(port), USAGE_DATA_DIR: join(root, 'data') } });
+  let out = '';
+  child.stdout.on('data', chunk => out += chunk);
+  child.stderr.on('data', chunk => out += chunk);
+  child.on('close', code => resolve({ code, out }));
+});
+
+test('show prints the running program\'s numbers, without color when piped', async () => {
+  const root = tempDir();
+  fakeClaude(root);
+  const port = await freePort();
+  serve(root, port);
+  await until(async () => (await loadReadings(join(root, 'data'))).length >= 1);
+  for (const command of ['show', 'watch']) { // with no terminal to take over, watch prints once
+    const { code, out } = await usage(root, port, command);
+    assert.equal(code, 0);
+    assert.match(out, /^Claude Usage /);
+    assert.match(out, /Last reading just now/);
+    assert.ok(!out.includes('\x1b'));
+  }
+});
+
+test('show says how to start it when nothing is running', async () => {
+  const { code, out } = await usage(tempDir(), await freePort(), 'show');
+  assert.equal(code, 1);
+  assert.match(out, /Not running[^]*claude-usage start/);
+});

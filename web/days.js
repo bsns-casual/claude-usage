@@ -27,3 +27,10 @@ export function lastDays(count, now) {
   const today = dayOf(now);
   return Array.from({ length: count }, (_, i) => addDays(today, i - count + 1));
 }
+
+// 6pm, 2:50am
+export function clock(time) {
+  const at = new Date(time);
+  const minutes = at.getMinutes() ? `:${pad(at.getMinutes())}` : '';
+  return `${at.getHours() % 12 || 12}${minutes}${at.getHours() < 12 ? 'am' : 'pm'}`;
+}

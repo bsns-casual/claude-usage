@@ -1,4 +1,4 @@
-import { dayStart } from './days.js';
+import { clock, dayStart } from './days.js';
 import { friendCycles, hourPills, pairByDay, percentText, pills, place, seemsRecorded, sourceText, tokenText, weekPills } from './layout.js';
 
 const PILLS = 10;
@@ -17,13 +17,6 @@ export function el(tag, className, parent, text) {
 const weekday = day => dayStart(day).toLocaleDateString('en-US', { weekday: 'short' });
 const month = day => dayStart(day).toLocaleDateString('en-US', { month: 'short' });
 const date = day => Number(day.slice(-2));
-
-// 6pm, 2:50am
-function clock(time) {
-  const at = new Date(time);
-  const minutes = at.getMinutes() ? `:${String(at.getMinutes()).padStart(2, '0')}` : '';
-  return `${at.getHours() % 12 || 12}${minutes}${at.getHours() < 12 ? 'am' : 'pm'}`;
-}
 
 const dayText = day => `${weekday(day)} ${date(day)} ${month(day)}`;
 

@@ -37,6 +37,8 @@ In Terminal:
 
 4. Open <http://localhost:4141> and bookmark it.
 
+Homebrew asks you to trust the formula, and then to confirm the install. Answer `y` to both.
+
 macOS may say that a background item was added. It's called **Claude Usage**, and it's listed in
 System Settings > General > Login Items & Extensions.
 
@@ -59,6 +61,15 @@ an estimate can be well off. After five good recorded cycles, the estimates corr
 On a day with recordings, a faded cycle is an estimate: recording missed it.
 
 The top right says when the last reading was taken. If it turns red, it says what went wrong.
+
+## In the terminal
+
+```bash
+claude-usage show
+```
+
+This prints the current cycle, the week and the last seven days. `claude-usage watch` shows the same, stays
+open and keeps itself up to date. Press `q` to close it.
 
 ## Sharing
 

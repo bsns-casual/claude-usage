@@ -1,3 +1,5 @@
+import { stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { buildCycles, buildWeeks } from './cycles.js';
 import { loadGroups } from './groups.js';
 import { priceModel } from './prices.js';
@@ -33,8 +35,29 @@ export async function buildStatus({ dataDir, account, trouble, now = new Date() 
   return status(await loadReadings(dataDir), account, now, { messages, trouble });
 }
 
-// Everything the page draws.
-export async function buildData({ dataDir, account, importing, trouble, now = new Date() }) {
+const TEN_MINUTES = 10 * 60 * 1000;
+const SOURCES = ['readings.jsonl', 'messages.jsonl', 'hits.jsonl', 'groups.json', 'friend.json'];
+
+async function versionOf(file) {
+  try {
+    const { size, mtimeMs } = await stat(file);
+    return `${size} ${mtimeMs}`;
+  } catch { return null; }
+}
+
+// Everything the page draws. An open page asks every minute, and after a year of use the work takes a
+// moment, so the last answer is given again until something it depends on changes. Time counts too,
+// in steps of 10 minutes, since cycles start and end on those.
+let last = { key: null, answer: null };
+export async function buildData(options) {
+  const { dataDir, account, importing, trouble, now = new Date() } = options;
+  const versions = await Promise.all(SOURCES.map(name => versionOf(join(dataDir, name))));
+  const key = JSON.stringify([dataDir, versions, account, importing, trouble, Math.floor(now.getTime() / TEN_MINUTES)]);
+  if (key !== last.key) last = { key, answer: await buildFresh({ ...options, now }) };
+  return last.answer;
+}
+
+async function buildFresh({ dataDir, account, importing, trouble, now }) {
   const { readings, messages, hits, plan, cycles, budget, recordedFrom } = await build({ dataDir, account, now });
   return {
     plan,

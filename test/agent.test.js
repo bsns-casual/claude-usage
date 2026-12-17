@@ -106,5 +106,5 @@ test('the command explains itself', () => {
   assert.equal(run('--version').stdout, `claude-usage ${version}\n`);
   const help = run();
   assert.equal(help.status, 1);
-  for (const word of ['start', 'stop', 'uninstall']) assert.match(help.stderr, new RegExp(`claude-usage ${word} `));
+  for (const word of ['start', 'stop', 'show', 'watch', 'uninstall']) assert.match(help.stderr, new RegExp(`claude-usage ${word} `));
 });
