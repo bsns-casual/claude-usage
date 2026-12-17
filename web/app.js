@@ -1,8 +1,12 @@
-import { drawCycles, drawHours, drawLegend, drawWeeks, el, OUTSIDE } from './charts.js';
+import { ranksOf } from './blocks.js';
+import { readLook, sharpen } from './cell.js';
+import { drawCycles, drawHours, drawLegend, drawWeeks, OUTSIDE } from './charts.js';
 import { OUTSIDE_COLOR } from './colors.js';
-import { addDays, dayOf, lastDays } from './days.js';
-import { agoText } from './layout.js';
+import { addDays, clock, dayOf, lastDays } from './days.js';
+import { el } from './dom.js';
+import { agoText, tokenText } from './layout.js';
 import { openExport, openImport, openNotice, openProjects, openRemove } from './panels.js';
+import { makeZoom } from './zoom.js';
 
 const $ = id => document.getElementById(id);
 const REFRESH_MS = 60 * 1000;
@@ -11,72 +15,109 @@ const VIEWS = { Cycles: drawCycles, Hours: drawHours, Weeks: drawWeeks };
 
 const state = { data: null, range: 30, view: 'Cycles', comparing: false, importing: false, unreachable: false };
 
-// ---- Hover card ----
+// ---- What's under the pointer ----
 
-const tips = new Map(); // key -> { lines, hint }, remade on every draw
-let shown = null; // the key of the open card
+const tips = new Map(); // key -> { read, zoom, hint }, remade on every draw
+let shown = null; // the key of what's being read
 
-// Gives a node its hover card. `lines` and `hint` can each be a function of whether two people are
-// shown. A hint is small print that repeats across the chart: it shows on hover, but stays out of the
-// tab order, where a hundred empty blocks would bury the real ones.
-function addTip(node, key, lines, { hint = false } = {}) {
-  const ask = value => (typeof value === 'function' ? value : () => value);
-  tips.set(key, { lines: ask(lines), hint: ask(hint) });
+// Says what a node has to say: `read(both)`, where `both` is whether two people are shown. A hint is
+// small print that repeats across the chart: it shows on hover, but stays out of the tab order, where a
+// hundred empty blocks would bury the real ones. With `zoom`, a click opens it.
+function addTip(node, key, { read, zoom = () => null, hint = false }) {
+  tips.set(key, { read, zoom, hint: typeof hint === 'function' ? hint : () => hint });
   node.dataset.tip = key;
 }
 
-const linesFor = node => tips.get(node.dataset.tip).lines(isComparing());
+const readNode = node => tips.get(node.dataset.tip).read(isComparing());
+const opens = key => Boolean(tips.get(key)?.zoom(isComparing()));
 
-// Gives every block that has something to say a place in the tab order and a name read aloud.
+// The same as the legend and the text beside the buttons say, in one sentence.
+function speak({ when, what, parts = new Map(), hitAt, tokens }) {
+  const names = state.drawn.view.groups.filter(({ id }) => parts.has(id)).map(({ id, name }) => `${name} ${parts.get(id)}`);
+  return [`${when}. ${what}`, names.join(', '), hitAt && `Hit limit ${clock(hitAt)}`, tokens && tokenText(tokens)].filter(Boolean).join('. ');
+}
+
+// Gives everything that has something to say a place in the tab order and a name read aloud.
 function nameTips() {
   for (const node of $('chart').querySelectorAll('[data-tip]')) {
-    const lines = linesFor(node);
-    if (lines && !tips.get(node.dataset.tip).hint(isComparing())) {
+    const key = node.dataset.tip;
+    const read = readNode(node);
+    node.classList.toggle('opens', opens(key));
+    if (read && !tips.get(key).hint(isComparing())) {
       node.tabIndex = 0;
-      node.setAttribute('role', 'img');
-      node.setAttribute('aria-label', lines.map(line => line.text).join('. '));
+      node.setAttribute('role', opens(key) ? 'button' : 'img');
+      node.setAttribute('aria-label', speak(read));
     } else {
       for (const name of ['tabindex', 'role', 'aria-label']) node.removeAttribute(name);
     }
   }
 }
 
-const nodeFor = key => [...document.querySelectorAll('[data-tip]')].find(node => node.dataset.tip === key);
+const nodeFor = key => [...$('chart').querySelectorAll('[data-tip]')].find(node => node.dataset.tip === key);
 
-function showTip(node, x, y) {
-  hideTip();
-  const lines = linesFor(node);
-  if (!lines) return;
-  shown = node.dataset.tip;
-  node.classList.add('on');
-  const card = $('tip');
-  card.replaceChildren(...lines.map(line => el('div', line.quiet ? 'quiet' : '', null, line.text)));
-  card.hidden = false;
-  card.style.left = `${Math.max(10, Math.min(x + 14, document.documentElement.clientWidth - card.offsetWidth - 10))}px`;
-  const above = y - card.offsetHeight - 12;
-  card.style.top = `${above >= 8 ? above : Math.min(y + 18, innerHeight - card.offsetHeight - 8)}px`;
+// Puts each group's part of the limit beside its name, and the rest beside the buttons.
+function fillLegend({ when = '', what = '', parts, friend, hitAt } = {}) {
+  $('readout').replaceChildren(el('span', '', null, when), el('b', '', null, what));
+  const texts = new Map(parts);
+  if (friend) texts.set('@friend', friend);
+  if (hitAt) texts.set('@hit', clock(hitAt));
+  for (const item of $('legend').querySelectorAll('[data-part]')) {
+    const text = texts.get(item.dataset.part) ?? '';
+    item.lastChild.textContent = text;
+    item.classList.toggle('absent', Boolean(parts) && !text);
+  }
 }
 
-function hideTip() {
-  document.querySelector('[data-tip].on')?.classList.remove('on');
-  shown = null;
-  $('tip').hidden = true;
+// Reads a node out, and brings its day into focus.
+function point(node) {
+  if (node && node.dataset.tip === shown && node.classList.contains('on')) return;
+  $('chart').querySelector('[data-tip].on')?.classList.remove('on');
+  const read = node && readNode(node);
+  shown = read ? node.dataset.tip : null;
+  if (read) node.classList.add('on');
+  fillLegend(read ?? {});
+}
+const areaOf = target => target?.closest?.('.stack, .track') ?? null;
+function leave() {
+  point(null);
+  sharpen(null, $('chart'));
 }
 
 $('chart').addEventListener('pointermove', event => {
-  const node = event.target.closest('[data-tip]');
-  if (node) showTip(node, event.clientX, event.clientY); else hideTip();
+  point(event.target.closest('[data-tip]'));
+  sharpen(areaOf(event.target), $('chart'));
 });
-$('chart').addEventListener('pointerleave', hideTip);
+$('chart').addEventListener('pointerleave', leave);
 $('chart').addEventListener('focusin', event => {
   const node = event.target.closest('[data-tip]');
   if (!node?.matches(':focus-visible')) return;
-  const box = node.getBoundingClientRect();
-  showTip(node, box.right - 14, box.top + 12);
+  point(node);
+  sharpen(areaOf(node), $('chart'));
 });
-$('chart').addEventListener('focusout', hideTip);
-addEventListener('keydown', event => { if (event.key === 'Escape') hideTip(); });
-addEventListener('scroll', hideTip, { passive: true });
+$('chart').addEventListener('focusout', leave);
+addEventListener('keydown', event => { if (event.key === 'Escape') leave(); });
+
+const zoom = makeZoom($('zoom'), {
+  speak,
+  find(key) {
+    const node = opens(key) && nodeFor(key);
+    return node ? { node, read: readNode(node), draw: tips.get(key).zoom(isComparing()) } : null;
+  },
+  keys() {
+    const seen = new Set(); // a cycle crossing 6am is in two rows of Hours
+    return [...$('chart').querySelectorAll('.opens')].map(node => node.dataset.tip).sort()
+      .filter(key => { const { when, what } = tips.get(key).read(isComparing()); const is = isComparing() ? key : when + what; return !seen.has(is) && seen.add(is); });
+  },
+});
+function openAt(event) {
+  const key = event.target.closest('[data-tip]')?.dataset.tip;
+  if (!opens(key)) return;
+  event.preventDefault();
+  leave();
+  zoom.open(key, event.type === 'keydown');
+}
+$('chart').addEventListener('click', openAt);
+$('chart').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') openAt(event); });
 
 // ---- Drawing ----
 
@@ -85,7 +126,7 @@ const isComparing = () => state.comparing && state.view === 'Cycles' && Boolean(
 // Slides the friend in or out. Only a class changes, so it can be turned back halfway.
 function compare(on) {
   state.comparing = on;
-  hideTip();
+  leave();
   $('chart').querySelector('.cycles')?.classList.toggle('comparing', isComparing());
   nameTips();
   drawControls();
@@ -136,8 +177,6 @@ function draw({ moved = false } = {}) {
     focus: chart.contains(document.activeElement) ? document.activeElement.dataset.tip : null,
     button: document.activeElement?.closest('#range, #view') && document.activeElement.textContent,
     shown: moved ? null : shown,
-    left: $('tip').style.left,
-    top: $('tip').style.top,
   };
 
   const ranges = hasMoreThan30Days() ? [...RANGES, 'All'] : RANGES;
@@ -146,6 +185,7 @@ function draw({ moved = false } = {}) {
   $('range').hidden = state.view === 'Weeks';
 
   const groups = [...data.groups.groups, { id: OUTSIDE, name: 'Outside Claude Code', color: OUTSIDE_COLOR }];
+  const groupOf = project => (project === OUTSIDE ? OUTSIDE : data.groups.projects[project] ?? 'general');
   const view = {
     days: daysShown(),
     cycles: data.cycles,
@@ -155,12 +195,16 @@ function draw({ moved = false } = {}) {
     comparing: isComparing(),
     recordedFrom: data.recordedFrom,
     groups,
-    groupOf: project => (project === OUTSIDE ? OUTSIDE : data.groups.projects[project] ?? 'general'),
+    groupOf,
+    ranks: ranksOf(data.cycles, groupOf),
+    width: chart.clientWidth,
+    look: readLook(),
     colors: Object.fromEntries(groups.map(({ id, color }) => [id, color])),
     tip: addTip,
   };
-  hideTip();
+  chart.classList.add('still'); // a refresh while pointing at something shouldn't play it again
   tips.clear();
+  shown = null;
   const box = el('div');
   const used = VIEWS[state.view](box, view);
   chart.replaceChildren(box);
@@ -173,10 +217,11 @@ function draw({ moved = false } = {}) {
   if (keep.focus) nodeFor(keep.focus)?.focus({ preventScroll: true });
   if (keep.button) [...document.querySelectorAll('#range button, #view button')].find(b => b.textContent === keep.button)?.focus({ preventScroll: true });
   const open = keep.shown && nodeFor(keep.shown);
-  if (open) {
-    showTip(open, 0, 0);
-    Object.assign($('tip').style, { left: keep.left, top: keep.top });
-  }
+  point(open || null);
+  sharpen(areaOf(open), chart);
+  zoom.refresh();
+  void chart.offsetWidth;
+  chart.classList.remove('still');
   drawStatus();
 }
 
@@ -202,16 +247,31 @@ async function ask(path, options) {
   return answer;
 }
 
+// An open page asks every minute, and most of the time nothing is new.
+let last = null;
 async function refresh() {
+  let key = last;
   try {
-    state.data = await ask('/api/data');
+    const response = await fetch('/api/data');
+    const text = await response.text();
+    if (!response.ok) throw new Error(JSON.parse(text).error);
+    key = dayOf(Date.now()) + text;
+    if (key !== last) state.data = JSON.parse(text);
     state.unreachable = false;
   } catch (error) {
     console.warn('No data:', error.message);
     state.unreachable = true;
   }
-  if (state.unreachable) drawStatus(); else draw();
+  if (state.unreachable || key === last) drawStatus(); else draw();
+  if (!state.unreachable) last = key;
 }
+
+// Blocks are laid out for the size they're drawn at.
+let resizing = 0;
+addEventListener('resize', () => {
+  cancelAnimationFrame(resizing);
+  resizing = requestAnimationFrame(() => draw());
+});
 
 async function importLogs() {
   const slow = setTimeout(() => { state.importing = true; drawStatus(); }, 400); // usually done sooner

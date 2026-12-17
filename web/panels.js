@@ -1,9 +1,8 @@
-import { el } from './charts.js';
-import { GROUP_COLORS } from './colors.js';
+import { COLORS, MAX_GROUPS, NEXT_COLORS } from './colors.js';
+import { el } from './dom.js';
 import { exportText, tokenText } from './layout.js';
 
 const GENERAL = 'general';
-const COLOR_NAMES = ['Blue', 'Orange', 'Teal', 'Amber', 'Pink', 'Green', 'Purple', 'Red', 'Gray'];
 
 // A dialog with a title, a line or two about it (or null), a scrolling middle, and Cancel beside one main button.
 // `save` may throw; its message is shown and the dialog stays open. With no `save`, the one button closes.
@@ -49,16 +48,17 @@ function smallButton(parent, text, run) {
 export function openProjects(data, onSave) {
   const groups = structuredClone(data.groups.groups);
   const chosen = { ...data.groups.projects };
-  const { content } = openPanel('Projects', 'Only visible to you. Groups and project names stay on this Mac.', 'Save', () => onSave({ groups, projects: chosen }));
+  const started = groups.some(group => group.id.startsWith('start-')) ? ' Your biggest projects start with a group each.' : '';
+  const { content } = openPanel('Projects', `Only visible to you. Groups and project names stay on this Mac.${started}`, 'Save', () => onSave({ groups, projects: chosen }));
 
   el('h3', '', content, 'Groups');
   const groupRows = el('div', '', content);
-  smallButton(content, 'Add group', () => {
+  const add = smallButton(content, 'Add group', () => {
     const names = new Set(groups.map(group => group.name));
     let name = 'New group';
     for (let i = 2; names.has(name); i++) name = `New group ${i}`;
     const used = new Set(groups.map(group => group.color));
-    const color = GROUP_COLORS.find(one => !used.has(one)) ?? GROUP_COLORS[0];
+    const color = NEXT_COLORS.find(one => !used.has(one)) ?? NEXT_COLORS[0];
     const group = { id: `g-${crypto.randomUUID().slice(0, 8)}`, name, color };
     groups.splice(groups.findIndex(one => one.id === GENERAL), 0, group);
     draw();
@@ -66,10 +66,13 @@ export function openProjects(data, onSave) {
     input.focus();
     input.select();
   });
+  const full = el('p', 'note', content, `${MAX_GROUPS} groups at most. Past that, colors start to look alike.`);
   el('h3', '', content, 'Projects');
   const projectRows = el('div', '', content);
 
   function drawGroups() {
+    add.hidden = groups.length >= MAX_GROUPS;
+    full.hidden = !add.hidden;
     groupRows.replaceChildren(...groups.map(group => {
       const row = el('div', 'row group');
       row.dataset.id = group.id;
@@ -83,15 +86,17 @@ export function openProjects(data, onSave) {
       const swatches = el('div', 'swatches', row);
       swatches.setAttribute('role', 'radiogroup');
       swatches.setAttribute('aria-label', 'Color');
-      GROUP_COLORS.forEach((color, i) => {
+      // A color that's no longer offered stays a choice for a group that has it.
+      const offered = Object.values(COLORS).includes(group.color) ? COLORS : { ...COLORS, 'Earlier color': group.color };
+      for (const [colorName, color] of Object.entries(offered)) {
         const swatch = el('input', '', swatches);
         swatch.type = 'radio';
         swatch.name = `color-${group.id}`;
         swatch.checked = color === group.color;
         swatch.style.background = color;
-        swatch.setAttribute('aria-label', COLOR_NAMES[i]);
+        swatch.setAttribute('aria-label', colorName);
         swatch.addEventListener('change', () => { group.color = color; });
-      });
+      }
       if (group.id === GENERAL) el('span', 'blank', row);
       else {
         smallButton(row, 'Delete', () => {

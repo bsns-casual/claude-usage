@@ -2,6 +2,7 @@ process.env.TZ = 'America/New_York';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render } from '../src/terminal.js';
+import { GROUP_COLORS } from '../web/colors.js';
 
 const now = new Date('2026-12-17T13:43:00-05:00');
 const cycle = (start, percent, source = 'recorded', more = {}) => {
@@ -88,7 +89,6 @@ test('fits the height by showing fewer days, and always shows today', () => {
 test('color: project colors, and none when asked for none', () => {
   const full = plain({}, { color: 'full' });
   assert.ok(full.includes('\x1b[38;2;51;140;237m'));
-  assert.ok(plain({}, { color: '256' }).includes('\x1b[38;5;69m'), 'the closest of the 256 to #338ced');
   assert.ok(!plain().includes('\x1b'));
   // eslint-disable-next-line no-control-regex
   assert.equal(full.replace(/\x1b\[[0-9;]*m/g, ''), plain());
@@ -101,4 +101,17 @@ test('names cannot send commands to the terminal', () => {
   // eslint-disable-next-line no-control-regex
   assert.ok(!/[\x00-\x09\x0b-\x1f\x7f-\x9f]/.test(text));
   assert.match(text, /A.*B/);
+});
+
+test('every group color is exactly the page\'s, or the closest of 256 by eye, with no two alike', () => {
+  const codes = { 256: new Set() };
+  for (const color of GROUP_COLORS) {
+    const one = { ...groups, groups: [{ id: 'games', name: 'Games', color }, ...groups.groups.slice(1)] };
+    const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)).join(';');
+    assert.ok(plain({ groups: one }, { color: 'full' }).includes(`\x1b[38;2;${rgb}m●`), color);
+    // eslint-disable-next-line no-control-regex
+    codes[256].add(/\x1b\[38;5;(\d+)m●\x1b\[0m \x1b\[90mGames/.exec(plain({ groups: one }, { color: '256' }))[1]);
+  }
+  assert.equal(codes[256].size, GROUP_COLORS.length);
+  for (const [color, code] of [['#338ced', 33], ['#8d33e8', 93], ['#f2b03c', 214], ['#b4b4ba', 249]]) assert.ok(codes[256].has(String(code)), color);
 });

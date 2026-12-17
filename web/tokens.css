@@ -1,0 +1,69 @@
+/* Every style worth adjusting, by name. style.css uses these and nothing else for the same things. */
+:root {
+  /* Page */
+  --page: #000000;
+  --page-width: 1120px;
+  --page-padding: 40px;
+
+  /* Text */
+  --ink: #f2f2f4;
+  --quiet: #98989f;
+  --title-size: 20px;
+  --text-size: 13px;
+  --axis-size: 12px;
+
+  /* Cycles */
+  --empty: #161618;
+  --softness: 1;
+  --cell-height: 84px;
+  --cell-gap: 4px;
+  --cell-radius: 3px;
+  --block-gap: 2px;
+  --label-size: 11px;
+  --hollow: #8a8a92;
+  --faded: 0.45;
+
+  /* On hover */
+  --sharpen-time: 550ms;
+  --relax-time: 700ms;
+  --dim: 0.6;
+
+  /* Zoomed in */
+  --zoom-width: 75vw;
+  --zoom-time: 460ms;
+  --zoom-blur: 16px;
+  --zoom-shade: 0.67;
+
+  /* Comparison */
+  --friend: #d6f020;
+  --friend-haze: 0.8;
+  --slide-time: 500ms;
+  --slide-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Hours and weeks */
+  --hour-height: 28px;
+  --hour-gap: 2px;
+  --hour-blur: 14px;
+  --week: #338ced;
+
+  /* Lines */
+  --line: #3a3a3d;
+  --grid: #1d1d1f;
+
+  /* Limit mark */
+  --hit: #ff5f57;
+  --mark-size: 16px;
+  --mark-weight: 2.8;
+  --mark-edge: 5.5;
+
+  /* Switch and windows */
+  --toggle-on: #338ced;
+  --button: #3a3a3c;
+  --button-radius: 99px;
+  --selected: #ffffff;
+  --selected-ink: #000000;
+  --window: #1c1c1e;
+  --window-radius: 18px;
+  --field: #2e2e31;
+  --field-radius: 8px;
+}

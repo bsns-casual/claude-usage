@@ -1,7 +1,7 @@
 process.env.TZ = 'America/New_York';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agoText, exportText, friendCycles, hourPills, pairByDay, percentText, pills, place, seemsRecorded, sourceText, tokenText, weekPills } from '../web/layout.js';
+import { agoText, exportText, friendCycles, hourPills, pairByDay, percentText, pills, place, seemsRecorded, sourceText, tokenText } from '../web/layout.js';
 
 const HOUR = 60 * 60 * 1000;
 const cycle = (percent, shares = { a: 1 }) => ({ percent, shares });
@@ -87,13 +87,6 @@ test('time since a reading', () => {
 test('token counts', () =>
   assert.deepEqual([640, 8200, 640000, 999900, 31240000, 1204000000].map(tokenText),
     ['640 tokens', '8K tokens', '640K tokens', '1.0M tokens', '31.2M tokens', '1204.0M tokens']));
-
-test('a week is twenty pills, filled to its percentage', () => {
-  const count = percent => weekPills({ percent }).filter(Boolean).length;
-  assert.equal(weekPills({ percent: 18 }).length, 20);
-  assert.deepEqual([18, 100, null, 0, 1].map(count), [4, 20, 0, 0, 1]);
-  assert.deepEqual(weekPills({ percent: 18 }).slice(0, 5), [true, true, true, true, false]);
-});
 
 test('the export is shown one day to a line, and means the same', () => {
   const data = { version: 1, plan: 'Pro', recorded_from: '2026-12-17', days: { '2026-12-15': [51, 100], '2026-12-16': [19] } };

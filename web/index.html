@@ -6,11 +6,12 @@
   <meta name="color-scheme" content="dark">
   <title>Claude Usage</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <main class="panel">
+  <main>
     <header>
       <h1>Claude Usage</h1>
       <p id="status"></p>
@@ -23,9 +24,15 @@
     <div id="chart"></div>
     <footer>
       <div class="legend" id="legend"></div>
-      <div class="chips" id="actions"></div>
+      <div class="reading">
+        <div class="chips" id="actions"></div>
+        <p id="readout" aria-hidden="true"></p>
+      </div>
     </footer>
   </main>
-  <div id="tip" role="tooltip" hidden></div>
+  <dialog id="zoom">
+    <div id="picture" class="lit"></div>
+    <div id="about" aria-live="polite"></div>
+  </dialog>
 </body>
 </html>

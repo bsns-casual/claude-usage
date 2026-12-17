@@ -83,12 +83,6 @@ export function tokenText(tokens) {
   return `${(tokens / 1e6).toFixed(1)}M tokens`;
 }
 
-// From the bottom up. A week with no reading has nothing lit, not 0%.
-export function weekPills({ percent }) {
-  const fill = percent > 0 ? Math.min(20, Math.max(1, Math.round(percent / 5))) : 0;
-  return Array.from({ length: 20 }, (_, i) => i < fill);
-}
-
 // The shared file, laid out so a person can read it before sending: one day to a line.
 export function exportText({ days, ...rest }) {
   const fields = Object.entries(rest).map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`);

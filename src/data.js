@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildCycles, buildWeeks } from './cycles.js';
-import { loadGroups } from './groups.js';
+import { groupsFor } from './groups.js';
 import { priceModel } from './prices.js';
 import { loadReadings, status } from './readings.js';
 import { buildExport, loadFriend } from './share.js';
@@ -66,7 +66,7 @@ async function buildFresh({ dataDir, account, importing, trouble, now }) {
     budget,
     cycles,
     weeks: buildWeeks({ readings, messages, hits }),
-    groups: await loadGroups(dataDir),
+    groups: await groupsFor(dataDir, { cycles, now, settled: !importing }),
     projects: projectTotals(messages),
     unknownModels: unknownModels(messages),
     importing,

@@ -42,15 +42,18 @@ Homebrew asks you to trust the formula, and then to confirm the install. Answer 
 macOS may say that a background item was added. It's called **Claude Usage**, and it's listed in
 System Settings > General > Login Items & Extensions.
 
-To sort your projects into groups with their own colors, use **Projects** on the page.
+Your biggest projects start with a color each, and everything else is gray. To change that, use **Projects** on the page.
 
 ## Reading the page
 
-- **Cycles:** one column per day, with each 5-hour cycle stacked from the bottom. ✕ means you hit the limit.
-- **Hours:** the same cycles by time of day. Each pill is 15 minutes.
+- **Cycles:** one column per day, with each 5-hour cycle stacked from the bottom. The glow shows roughly how full it got
+  and what on. ✕ means you hit the limit.
+- **Point at a cycle** and its day sharpens into blocks, one for each project, sized by its part of the limit. The numbers
+  appear beside the names under the chart. **Click it** to zoom in.
+- **Hours:** the same cycles by time of day. Each block is 15 minutes.
 - **Weeks:** how full each weekly limit got.
 - **Compare with:** once you add someone's file, this switch on Cycles slides them in beside you. You're on the left
-  in your own colors, they're on the right in stripes.
+  in your own colors, they're on the right in lime.
 
 A day runs from 6am to 6am, so a late night stays with the day it began.
 

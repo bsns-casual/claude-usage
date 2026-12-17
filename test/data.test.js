@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildData } from '../src/data.js';
@@ -49,4 +49,15 @@ test('time passing rebuilds it too: cycles finish and sign-ins run out', async (
   const { ask } = setUp();
   const first = await ask();
   assert.notEqual(await ask({ now: new Date('2026-12-17T12:10:00Z') }), first);
+});
+
+test('someone new sees their projects in groups, and they are saved once the logs are in', async () => {
+  const { dataDir, ask } = setUp();
+  const saved = () => existsSync(join(dataDir, 'groups.json'));
+  appendFileSync(join(dataDir, 'messages.jsonl'), message('old').replace('2026-12-16', '2026-12-01').replace('garden', 'notes'));
+  assert.deepEqual((await ask({ importing: true })).groups.groups.map(group => group.name).toSorted(), ['Garden', 'General', 'Notes']);
+  assert.equal(saved(), false);
+  const { groups } = await ask();
+  assert.equal(saved(), true);
+  assert.deepEqual((await ask()).groups, groups);
 });

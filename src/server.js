@@ -14,7 +14,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
 };
-const HEADERS = {
+export const HEADERS = {
   'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -22,11 +22,11 @@ const HEADERS = {
   'Cache-Control': 'no-store',
 };
 
-class Refusal extends Error {
+export class Refusal extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-function readBody(request) {
+export function readBody(request) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -40,7 +40,7 @@ function readBody(request) {
   });
 }
 
-function parse(body) {
+export function parse(body) {
   try { return JSON.parse(body); } catch { throw new Refusal(400, 'Not valid'); }
 }
 
@@ -50,7 +50,7 @@ function accepted(answer) {
 }
 
 // Only known file types, only from the web folder.
-async function readPage(webDir, path) {
+export async function readPage(webDir, path) {
   let name;
   try { name = decodeURIComponent(path); } catch { throw new Refusal(404, 'Not found'); }
   if (name === '/') name = '/index.html';

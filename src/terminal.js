@@ -1,6 +1,7 @@
 import { clock, dayOf, dayStart, lastDays } from '../web/days.js';
 import { agoText, percentText, pills, place } from '../web/layout.js';
 import { OUTSIDE_COLOR } from '../web/colors.js';
+import { oklab } from '../web/haze.js';
 import { OUTSIDE } from './cycles.js';
 
 const LABEL = 8; // "Thu 17" and a gap
@@ -21,17 +22,29 @@ function rgb(hex) {
   return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 }
 
-// The 256-color set has six levels of each of red, green and blue, unevenly spaced.
+// The 256-color set: six levels of each of red, green and blue, unevenly spaced, then 24 grays.
 const LEVELS = [0, 95, 135, 175, 215, 255];
-const near = value => LEVELS.reduce((best, level, i) => (Math.abs(level - value) < Math.abs(LEVELS[best] - value) ? i : best), 0);
+const hex = parts => `#${parts.map(value => value.toString(16).padStart(2, '0')).join('')}`;
+const SET = [
+  ...LEVELS.flatMap(r => LEVELS.flatMap(g => LEVELS.map(b => hex([r, g, b])))),
+  ...Array.from({ length: 24 }, (_, i) => hex(Array(3).fill(8 + 10 * i))),
+].map((color, i) => ({ code: 16 + i, lab: oklab(color) }));
+const closest = new Map(); // color -> code, since there are only ever a few
+function codeFor(color) {
+  if (!closest.has(color)) {
+    const wanted = oklab(color);
+    const far = ({ lab }) => Math.hypot(...lab.map((value, i) => value - wanted[i])); // by eye, not by number
+    closest.set(color, SET.reduce((best, one) => (far(one) < far(best) ? one : best)).code);
+  }
+  return closest.get(color);
+}
 
 // `color` is 'full', '256' for terminals that only know those, or false.
 function makePaint(color) {
   return (text, style) => {
     if (!color || !text) return text;
     if (!style.startsWith('#')) return `\x1b[${style}m${text}\x1b[0m`;
-    const [r, g, b] = rgb(style);
-    const code = color === 'full' ? `38;2;${r};${g};${b}` : `38;5;${16 + 36 * near(r) + 6 * near(g) + near(b)}`;
+    const code = color === 'full' ? `38;2;${rgb(style).join(';')}` : `38;5;${codeFor(style)}`;
     return `\x1b[${code}m${text}\x1b[0m`;
   };
 }
