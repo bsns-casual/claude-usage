@@ -46,16 +46,7 @@ Your biggest projects start with a color each, and everything else is gray. To c
 
 ## Reading the page
 
-- **Cycles:** one column per day, with each 5-hour cycle stacked from the bottom. The glow shows roughly how full it got
-  and what on. ✕ means you hit the limit.
-- **Point at a cycle** and its day sharpens into blocks, one for each project, sized by its part of the limit. The numbers
-  appear beside the names under the chart. **Click it** to zoom in.
-- **Hours:** the same cycles by time of day. Each block is 15 minutes.
-- **Weeks:** how full each weekly limit got.
-- **Compare with:** once you add someone's file, this switch on Cycles slides them in beside you. You're on the left
-  in your own colors, they're on the right in lime.
-
-A day runs from 6am to 6am, so a late night stays with the day it began.
+Claude really wants to fill this document with obvious shit. You can read the page yourself. A couple of specific things:
 
 **Recorded** percentages come from Claude. **Estimated** ones are worked out from Claude Code's logs,
 for cycles before recording began or while the Mac was off. Chat on claude.ai isn't in those logs, so
@@ -74,7 +65,9 @@ claude-usage show
 This prints the current cycle, the week and the last seven days. `claude-usage watch` shows the same, stays
 open and keeps itself up to date. Press `q` to close it.
 
-## Sharing
+## Safe Sharing for comparison
+
+Have you ever wondered how much a friend let's call him Mike happens to use on their plan compared to you? WELL NOW YOU CAN!
 
 **Share yours** shows you the whole file before saving it. It holds your plan, the date recording began, and
 the percentage of each cycle per day. It has no names, projects, times, token counts or file paths.
@@ -133,3 +126,5 @@ code, use `node bin/usage.js start`.
 reading doesn't start a cycle.
 
 Licensed under GPL-3.0-or-later.
+Pure slop.
+Enjoy.
