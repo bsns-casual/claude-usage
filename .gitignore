@@ -1,3 +1,9 @@
 .DS_Store
 .superpowers/
 usage-export*.json
+
+# Your own saved versions from the control panel
+tools/tune/versions.json
+
+# Worktrees and session files from Claude Code
+.claude/

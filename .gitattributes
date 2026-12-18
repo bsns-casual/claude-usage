@@ -1,0 +1,4 @@
+# Left out of the Homebrew download: notes and tools for working on it.
+CLAUDE.md export-ignore
+.gitattributes export-ignore
+tools export-ignore
