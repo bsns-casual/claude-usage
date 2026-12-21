@@ -1,5 +1,6 @@
 // Where pills go. No drawing here, so it can be tested without a browser.
-import { DAY_STARTS_AT, dayOf } from './days.js';
+import { clock, DAY_STARTS_AT, dayOf } from './days.js';
+import { promoText, shortDate } from './promos.js';
 
 const QUARTER = 15 * 60 * 1000;
 const MINUTES_A_DAY = 24 * 60;
@@ -36,6 +37,13 @@ export function percentText({ percent }) {
 export function sourceText({ percent, source }) {
   const word = source === 'estimated' ? ' estimated' : source ? ' recorded' : '';
   return percentText({ percent }) + word;
+}
+
+// What else there is to know about a cycle or week, to follow its percentage.
+export function noteText({ start, end, resetAt }) {
+  const long = Date.parse(end) - Date.parse(start) > MINUTES_A_DAY * 60 * 1000;
+  const reset = resetAt && (long ? `reset ${shortDate(resetAt)}` : `reset at ${clock(resetAt)}`);
+  return [promoText({ start, end }), reset].filter(Boolean).map(text => `, ${text}`).join('');
 }
 
 // Recording can miss a cycle, so an estimate can fall on a day marked as recorded.

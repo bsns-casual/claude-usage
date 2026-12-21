@@ -1,5 +1,6 @@
 import { clock, dayOf, dayStart, lastDays } from '../web/days.js';
 import { agoText, percentText, pills, place } from '../web/layout.js';
+import { promoNow } from '../web/promos.js';
 import { OUTSIDE_COLOR } from '../web/colors.js';
 import { oklab } from '../web/haze.js';
 import { OUTSIDE } from './cycles.js';
@@ -84,7 +85,9 @@ export function render(data, { now, width = 80, height = Infinity, color = false
   }
 
   const summary = width >= LABEL + 10 + PERCENT + 22 ? 10 : 5;
-  const current = data.cycles.at(-1);
+  // After an early reset, Claude shows only what was used since. So do these two lines.
+  const live = one => one && { ...one, percent: one.since ?? one.percent };
+  const current = live(data.cycles.at(-1));
   const resets = end => `resets ${calendarDay(end) === calendarDay(now) ? '' : `${weekday(end)} `}${clock(end)}`;
   const top = [];
   if (current && Date.parse(current.end) > now.getTime()) {
@@ -92,11 +95,14 @@ export function render(data, { now, width = 80, height = Infinity, color = false
   } else {
     top.push(`${'Cycle'.padEnd(LABEL)}${paint('none running', QUIET)}`);
   }
-  const week = data.weeks.at(-1);
+  const week = live(data.weeks.at(-1));
   if (week && week.percent !== null && Date.parse(week.end) > now.getTime()) {
     const lit = pills({ percent: week.percent, shares: { all: 1 } }, () => 'all', summary);
     top.push(`${'Week'.padEnd(LABEL)}${bar(lit, () => '#338ced')} ${percent(week)}   ${paint(resets(week.end), QUIET)}`);
   }
+
+  const offer = promoNow(now);
+  if (offer) top.push(paint(offer, QUIET));
 
   const byDay = Map.groupBy(data.cycles, cycle => place(cycle.start).day);
   const days = lastDays(DAYS, now).reverse();

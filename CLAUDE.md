@@ -12,6 +12,10 @@ are the way they are: `../brain/projects/claude-usage/`.
   No project names, times or token counts (`src/share.js`).
 - **A reading costs nothing and doesn't start a cycle.** It runs `claude -p "/usage"` and saves no session.
   Checked on 2026-12-17 with `claude-usage idle-check`.
+- **Temporary limit offers are a dated list in `web/promos.js`.** Claude Code's report doesn't mention them. When a new
+  one is announced, add its dates there, or its cycles will skew the estimates.
+- **After an early reset, a cycle or week holds everything used, and can pass 100%.** `since` is only what came after
+  the reset, which is what Claude itself shows (`splitAtResets` in `src/readings.js`).
 - **No packages, no build step.** Node 22 or later, plain HTML, CSS and JavaScript.
 - **Group colors can be retired, never removed.** Saved groups with a color that isn't accepted make the app drop
   every group and start over. Retired colors stay in `RETIRED_COLORS` in `web/colors.js`.
@@ -42,6 +46,7 @@ are the way they are: `../brain/projects/claude-usage/`.
 | 1.0.0 | 2026-12-17 | First release |
 | 1.1.0 | 2026-12-17 | `show` and `watch` in the terminal |
 | 1.2.0 | 2026-12-17 | Soft cycles that sharpen on hover, legend numbers, zoom, twelve colors, automatic groups. Not checked in Safari |
+| 1.3.0 | 2026-12-21 | Marks days with 2x limits and keeps them out of estimates, and recognizes an early reset. Reset tried with made-up readings only |
 
 ## Shared context
 

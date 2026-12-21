@@ -1,7 +1,7 @@
 process.env.TZ = 'America/New_York';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agoText, exportText, friendCycles, hourPills, pairByDay, percentText, pills, place, seemsRecorded, sourceText, tokenText } from '../web/layout.js';
+import { agoText, exportText, friendCycles, hourPills, noteText, pairByDay, percentText, pills, place, seemsRecorded, sourceText, tokenText } from '../web/layout.js';
 
 const HOUR = 60 * 60 * 1000;
 const cycle = (percent, shares = { a: 1 }) => ({ percent, shares });
@@ -126,4 +126,12 @@ test('two people pair up by day, then by order within the day', () => {
     '2026-12-16': [{ mine: one('2026-12-16', 19), theirs: null }],
     '2026-12-17': [{ mine: null, theirs: one('2026-12-17', 64) }, { mine: null, theirs: one('2026-12-17', 12) }],
   });
+});
+
+test('notes 2x limits and a reset, in that order, and nothing on an ordinary cycle', () => {
+  const at = (start, end, resetAt = null) => noteText({ start, end, resetAt });
+  assert.equal(at('2026-12-16T10:00:00-05:00', '2026-12-16T15:00:00-05:00'), '');
+  assert.equal(at('2026-12-22T10:00:00-05:00', '2026-12-22T15:00:00-05:00'), ', 2x limits');
+  assert.equal(at('2026-12-22T10:00:00-05:00', '2026-12-22T15:00:00-05:00', '2026-12-22T12:30:00-05:00'), ', 2x limits, reset at 12:30pm');
+  assert.equal(at('2026-12-17T23:00:00-05:00', '2026-12-24T23:00:00-05:00', '2026-12-22T12:30:00-05:00'), ', 2x limits from 21 Dec, reset 22 Dec');
 });

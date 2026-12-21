@@ -22,8 +22,36 @@ test('rounds a reset time to the nearest 10 minutes', () => {
 });
 
 test('a cycle keeps its highest reading', () =>
-  assert.deepEqual(recordedCycles([r('14:00', 4, '18:20'), r('15:00', 40, '18:20'), r('16:00', 12, '18:20')]),
-    [{ start: iso('13:20'), end: iso('18:20'), percent: 40 }]));
+  assert.deepEqual(recordedCycles([r('14:00', 4, '18:20'), r('15:00', 40, '18:20'), r('16:00', 38, '18:20'), r('16:10', 38, '18:20')]),
+    [{ start: iso('13:20'), end: iso('18:20'), percent: 40, since: 40, resetAt: null }]));
+
+const percents = (...list) => list.map((percent, i) => r(`15:${i}0`, percent, '18:20'));
+
+test('use after a limit reset adds to what was used before it', () =>
+  assert.deepEqual(recordedCycles(percents(30, 60, 2, 25)),
+    [{ start: iso('13:20'), end: iso('18:20'), percent: 85, since: 25, resetAt: iso('15:20') }]));
+
+test('two resets in one period both count', () => {
+  const [cycle] = recordedCycles(percents(60, 0, 40, 1, 10));
+  assert.deepEqual([cycle.percent, cycle.since, cycle.resetAt], [110, 10, iso('15:30')]);
+});
+
+test('one low reading that goes straight back up is not a reset', () =>
+  assert.equal(recordedCycles(percents(40, 0, 41))[0].percent, 41));
+
+test('a drop waits for the next reading before it counts as a reset', () => {
+  assert.equal(recordedCycles(percents(40, 0))[0].resetAt, null);
+  assert.equal(recordedCycles(percents(40, 0, 0))[0].resetAt, iso('15:10'));
+});
+
+test('a drop of a few points is not a reset', () =>
+  assert.equal(recordedCycles(percents(4, 1, 1))[0].percent, 4));
+
+test('a reset counts for the week as well', () => {
+  const week = (time, percent) => ({ ...idle(time), weekly: { ...weekly, percent } });
+  const [one] = recordedWeeks([week('14:00', 26), week('14:10', 0), week('14:20', 3)]);
+  assert.deepEqual([one.percent, one.since, one.resetAt], [29, 3, iso('14:10')]);
+});
 
 test('reset times a few seconds apart are one cycle', () =>
   assert.equal(recordedCycles([r('14:00', 4, '18:19:58'), r('14:10', 5, '18:20:01')]).length, 1));
@@ -40,7 +68,7 @@ test('a reading with no cycle adds no cycle', () => assert.equal(recordedCycles(
 
 test('weeks are seven days long', () =>
   assert.deepEqual(recordedWeeks([r('14:00', 4, '18:20'), { ...idle('15:00'), weekly: { ...weekly, percent: 21 } }, bad('15:10', 'failed')]),
-    [{ start: '2026-12-11T04:00:00.000Z', end: '2026-12-18T04:00:00.000Z', percent: 21 }]));
+    [{ start: '2026-12-11T04:00:00.000Z', end: '2026-12-18T04:00:00.000Z', percent: 21, since: 21, resetAt: null }]));
 
 test('saved readings load back, oldest first', async () => {
   const dir = join(tempDir(), 'not-made-yet');

@@ -52,6 +52,9 @@ Claude really wants to fill this document with obvious shit. You can read the pa
 for cycles before recording began or while the Mac was off. Chat on claude.ai isn't in those logs, so
 an estimate can be well off. After five good recorded cycles, the estimates correct themselves.
 
+**2x limits** marks days when Claude's limits were temporarily bigger, so the same percentage was more work. If
+a limit is reset early, what you used before the reset still counts here.
+
 On a day with recordings, a faded cycle is an estimate: recording missed it.
 
 The top right says when the last reading was taken. If it turns red, it says what went wrong.

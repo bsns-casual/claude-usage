@@ -132,6 +132,50 @@ test('budget: ignores cycles that cannot be trusted', () => {
   ]) assert.equal(budgetFor('Pro', [...four, odd], now).corrected, false);
 });
 
+test('budget: ignores cycles during a 2x offer and cycles with a reset', () => {
+  const four = [recorded(10, 50), recorded(9, 30), recorded(17, 50), recorded(20, 50)];
+  const later = iso('12:00', 30);
+  const holiday = { start: iso('14:00', 25), end: iso('19:00', 25) };
+  const partly = { start: iso('15:10', 21), end: iso('20:10', 21) };
+  for (const more of [holiday, partly, { resetAt: iso('15:00') }]) {
+    assert.equal(budgetFor('Pro', [...four, recorded(50, 50, more)], later).corrected, false);
+  }
+});
+
+test('an estimate during a 2x offer counts use at half', () => {
+  const [before, during] = build({ messages: [m('10:00', 4, 'garden', 21), m('20:00', 4, 'garden', 21)] }).cycles;
+  assert.deepEqual([before.percent, during.percent], [10, 5]);
+});
+
+test('an estimate that a 2x offer began in counts only the later use at half', () =>
+  assert.equal(build({ messages: [m('18:00', 4, 'garden', 21), m('19:30', 4, 'garden', 21)] }).cycles[0].percent, 15));
+
+test('use after a reset still belongs to the projects that used it', () => {
+  const [cycle] = build({
+    messages: [m('14:05', 3), m('14:25', 1, 'kitchen')],
+    readings: [r('14:10', 60, '19:00'), r('14:20', 0, '19:00'), r('14:30', 20, '19:00')],
+  }).cycles;
+  assert.equal(cycle.percent, 80);
+  assert.deepEqual(cycle.shares, { garden: 0.75, kitchen: 0.25 });
+  assert.deepEqual([cycle.since, cycle.resetAt], [20, iso('14:20')]);
+});
+
+test('use outside Claude Code is still seen after a reset', () => {
+  const [cycle] = build({
+    messages: [m('14:05')],
+    readings: [r('14:10', 60, '19:00'), r('14:20', 0, '19:00'), r('14:30', 20, '19:00')],
+  }).cycles;
+  assert.equal(cycle.shares['@outside'], 0.25);
+});
+
+test('a limit hit and then a reset is more than 100%', () => {
+  const [cycle] = build({
+    messages: [m('14:05')], hits: [hit('14:12', '19:00')],
+    readings: [r('14:10', 100, '19:00'), r('14:20', 0, '19:00'), r('14:30', 20, '19:00')],
+  }).cycles;
+  assert.deepEqual([cycle.percent, cycle.hitAt], [120, iso('14:12')]);
+});
+
 test('a corrected budget redraws past estimates', () => {
   const days = [11, 12, 13, 14, 15];
   const { cycles, budget } = build({
@@ -150,7 +194,7 @@ test('weeks step back from the first recorded one to the first message', () => {
   assert.deepEqual(weeks, [
     { start: '2026-11-27T04:00:00.000Z', end: '2026-12-04T04:00:00.000Z', percent: null, source: null },
     { start: '2026-12-04T04:00:00.000Z', end: '2026-12-11T04:00:00.000Z', percent: null, source: null },
-    { start: '2026-12-11T04:00:00.000Z', end: '2026-12-18T04:00:00.000Z', percent: 18, source: 'recorded' },
+    { start: '2026-12-11T04:00:00.000Z', end: '2026-12-18T04:00:00.000Z', percent: 18, since: 18, resetAt: null, source: 'recorded' },
   ]);
 });
 
@@ -160,6 +204,15 @@ test('a week with a weekly hit is 100%', () => {
     hits: [{ at: '2026-12-02T10:00:00.000Z', kind: 'weekly', resetsAt: '2026-12-04T04:00:00.000Z' }],
   });
   assert.deepEqual(weeks.map(w => [w.percent, w.source]), [[100, 'limit'], [null, null], [18, 'recorded']]);
+});
+
+test('a week with a weekly hit and then a reset is more than 100%', () => {
+  const at = (time, percent) => reading(`2026-12-17T${time}:00.000Z`, percent, '2026-12-18T04:00:00.000Z');
+  const [week] = buildWeeks({
+    readings: [at('15:00', 100), at('15:10', 0), at('15:20', 7)], messages: [],
+    hits: [{ at: '2026-12-17T15:00:00.000Z', kind: 'weekly', resetsAt: '2026-12-18T04:00:00.000Z' }],
+  });
+  assert.deepEqual([week.percent, week.source], [107, 'limit']);
 });
 
 test('a week with no readings in between is kept as a gap', () => {

@@ -1,8 +1,9 @@
 import { groupTexts, partsOf } from './blocks.js';
 import { drawCell, plain } from './cell.js';
-import { clock, dayStart } from './days.js';
+import { clock, dayStart, daySpan } from './days.js';
 import { el } from './dom.js';
-import { friendCycles, hourPills, pairByDay, percentText, place, seemsRecorded, sourceText } from './layout.js';
+import { friendCycles, hourPills, noteText, pairByDay, percentText, place, seemsRecorded, sourceText } from './layout.js';
+import { promoRuns } from './promos.js';
 
 const BLOCKS = 4;
 export const OUTSIDE = '@outside';
@@ -19,7 +20,7 @@ const dayText = day => `${weekday(day)} ${date(day)} ${month(day)}`;
 function readCycle(cycle, { groupOf }) {
   return {
     when: `${dayText(place(cycle.start).day)}, ${clock(cycle.start)} to ${clock(cycle.end)}`,
-    what: sourceText(cycle), parts: groupTexts(cycle, groupOf), hitAt: cycle.hitAt, tokens: cycle.tokens,
+    what: sourceText(cycle) + noteText(cycle), parts: groupTexts(cycle, groupOf), hitAt: cycle.hitAt, tokens: cycle.tokens,
   };
 }
 
@@ -117,6 +118,16 @@ function drawSource(chart, { days, recordedFrom, tip }, column) {
   if (after) add('recorded', 'Recorded', 'Rec.', before + 1, after);
 }
 
+// The line under the days or weeks when Claude's limits were larger than usual.
+function drawPromos(chart, spans, tip, column) {
+  for (const { from, count, text, short, about } of promoRuns(spans)) {
+    const label = el('div', 'promo axis', chart);
+    el('span', '', label, count * column < 64 ? short : text);
+    label.style.gridColumn = `${from + 1} / span ${count}`;
+    tip(label, `promo ${from}`, { read: () => ({ when: text, what: about }) });
+  }
+}
+
 // Four blocks a day. With a friend's file, their half of every block is always there, just outside its
 // right edge. Adding the class "comparing" slides it in, which is all the switch does, so nothing is
 // redrawn and your own groups keep their colors.
@@ -160,6 +171,7 @@ export function drawCycles(parent, view) {
   });
   chart.classList.toggle('comparing', comparing);
   drawSource(chart, view, size.w + look.gap);
+  drawPromos(chart, days.map(daySpan), tip, size.w + look.gap);
   return used;
 }
 
@@ -186,7 +198,9 @@ export function drawHours(parent, view) {
       ruled = true;
     }
     const label = el('div', `axis ${recorded ? 'recorded' : ''}`, chart, `${weekday(day)} ${date(day)}`);
-    tip(label, `date ${day}`, { read: () => readDay(day), hint: true });
+    const [promo] = promoRuns([daySpan(day)]);
+    if (promo) el('span', 'times', label, promo.short);
+    tip(label, `date ${day}`, { read: () => (promo ? { when: `${dayText(day)}, ${promo.text}`, what: promo.about } : readDay(day)), hint: true });
     const track = el('div', 'track', chart);
     for (let i = 0; i < 8; i++) el('div', 'grid', track).style.left = `${i * 12.5}%`;
     tracks.set(day, track);
@@ -255,11 +269,12 @@ export function drawWeeks(parent, view) {
     if (hit) cross(half, 'cross');
     used.hit ||= hit;
     tip(block, week.start, {
-      read: () => ({ when: `${dayText(day)} to ${dayText(place(week.end).day)}`, what: value ? `${value} recorded${hit ? ', hit limit' : ''}` : 'No reading' }),
+      read: () => ({ when: `${dayText(day)} to ${dayText(place(week.end).day)}`, what: (value ? `${value} recorded${hit ? ', hit limit' : ''}` : 'No reading') + noteText(week) }),
     });
     el('div', 'date axis', column, month(day) === lastMonth ? `${date(day)}` : `${date(day)}\n${month(day)}`);
     lastMonth = month(day);
   }
+  drawPromos(chart, weeks, tip, size.w + look.gap);
   return used;
 }
 

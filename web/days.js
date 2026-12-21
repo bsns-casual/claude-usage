@@ -23,6 +23,8 @@ export function addDays(day, count) {
   return name(new Date(year, month - 1, date + count));
 }
 
+export const daySpan = day => ({ start: dayStart(day), end: dayStart(addDays(day, 1)) });
+
 export function lastDays(count, now) {
   const today = dayOf(now);
   return Array.from({ length: count }, (_, i) => addDays(today, i - count + 1));

@@ -6,6 +6,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 export const CYCLE_MS = 5 * HOUR;
 export const WEEK_MS = 7 * DAY;
+const LEAST_DROP = 5; // points. Anything smaller could be rounding
 const FAILURES_BEFORE_WARNING = 3; // at one reading every 10 minutes, 30 minutes
 
 const MESSAGES = {
@@ -58,26 +59,56 @@ export function roundReset(time) {
   return iso(Math.round(ms(time) / (10 * MINUTE)) * 10 * MINUTE);
 }
 
-// The highest reading of each period, keyed by when that period resets.
-function highest(readings, limit, length) {
+// Anthropic sometimes clears a limit early and leaves its reset time as it was, so the percentage drops
+// partway through a period. Splits a period's readings, each { at, percent }, where that happened. The
+// next reading has to agree, so that one wrong reading doesn't count.
+export function splitAtResets(rows) {
+  const parts = [[]];
+  let top = 0;
+  rows.forEach((row, i) => {
+    const dropped = top - row.percent >= LEAST_DROP && row.percent < top / 2;
+    if (dropped && rows[i + 1]?.percent < top) {
+      parts.push([]);
+      top = 0;
+    }
+    parts.at(-1).push(row);
+    top = Math.max(top, row.percent);
+  });
+  return parts;
+}
+
+const highest = rows => Math.max(0, ...rows.map(row => row.percent));
+
+// What was used in each period, keyed by when it resets: the highest reading, plus the highest after each
+// early reset. `since` is only the last of those, which is what Claude itself shows.
+function used(readings, limit, length) {
   const byEnd = new Map();
   for (const reading of readings) {
     const row = reading.ok && reading[limit];
     if (!row) continue;
     const end = roundReset(row.resetsAt);
-    byEnd.set(end, Math.max(byEnd.get(end) ?? 0, row.percent));
+    if (!byEnd.has(end)) byEnd.set(end, []);
+    byEnd.get(end).push({ at: reading.at, percent: row.percent });
   }
   return [...byEnd]
-    .map(([end, percent]) => ({ start: iso(ms(end) - length), end, percent }))
+    .map(([end, rows]) => {
+      const parts = splitAtResets(rows);
+      return {
+        start: iso(ms(end) - length), end,
+        percent: parts.reduce((total, part) => total + highest(part), 0),
+        since: highest(parts.at(-1)),
+        resetAt: parts.length > 1 ? parts.at(-1)[0].at : null,
+      };
+    })
     .sort((a, b) => ms(a.start) - ms(b.start));
 }
 
 export function recordedCycles(readings) {
-  return highest(readings, 'session', CYCLE_MS).filter(cycle => cycle.percent > 0);
+  return used(readings, 'session', CYCLE_MS).filter(cycle => cycle.percent > 0);
 }
 
 export function recordedWeeks(readings) {
-  return highest(readings, 'weekly', WEEK_MS);
+  return used(readings, 'weekly', WEEK_MS);
 }
 
 function signInWarning(account, now) {

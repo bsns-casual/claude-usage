@@ -35,6 +35,20 @@ test('shows the current cycle, the week and when each resets', () => {
   assert.match(line(text, 'Week'), /^Week +▮▮▮▯▯▯▯▯▯▯ +28% +resets 11pm$/);
 });
 
+test('after a limit reset, the current cycle and week show what Claude shows, and the day shows everything used', () => {
+  const cycles = [...data.cycles.slice(0, -1), { ...data.cycles.at(-1), percent: 75, since: 15, resetAt: '2026-12-17T18:30:00.000Z' }];
+  const text = plain({ cycles, weeks: [{ ...data.weeks[0], percent: 38, since: 10, resetAt: '2026-12-17T18:30:00.000Z' }] });
+  assert.match(line(text, 'Cycle'), / 15% /);
+  assert.match(line(text, 'Week'), / 10% /);
+  assert.match(line(text, 'Thu 17'), / 75%$/);
+});
+
+test('says when limits are 2x', () => {
+  const at = now => render(data, { now: new Date(now), width: 80, color: false });
+  assert.match(at('2026-12-22T12:00:00-05:00'), /\n2x limits until 3 Jan\n/);
+  assert.doesNotMatch(at('2026-12-17T13:43:00-05:00'), /2x/);
+});
+
 test('a reset on another day names the day', () => {
   const weeks = [{ ...data.weeks[0], end: '2026-12-20T04:00:00.000Z' }];
   assert.match(line(plain({ weeks }), 'Week'), /resets Sat 11pm$/);
