@@ -47,6 +47,7 @@ are the way they are: `../brain/projects/claude-usage/`.
 | 1.1.0 | 2026-12-17 | `show` and `watch` in the terminal |
 | 1.2.0 | 2026-12-17 | Soft cycles that sharpen on hover, legend numbers, zoom, twelve colors, automatic groups. Not checked in Safari |
 | 1.3.0 | 2026-12-21 | Marks days with 2x limits and keeps them out of estimates, and recognizes an early reset. Reset tried with made-up readings only |
+| 1.3.1 | 2026-12-21 | The page opens on 7 days |
 
 ## Shared context
 

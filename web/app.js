@@ -13,7 +13,7 @@ const REFRESH_MS = 60 * 1000;
 const RANGES = [7, 14, 30];
 const VIEWS = { Cycles: drawCycles, Hours: drawHours, Weeks: drawWeeks };
 
-const state = { data: null, range: 30, view: 'Cycles', comparing: false, importing: false, unreachable: false };
+const state = { data: null, range: 7, view: 'Cycles', comparing: false, importing: false, unreachable: false };
 
 // ---- What's under the pointer ----
 
